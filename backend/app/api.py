@@ -36,7 +36,6 @@ from .security import (
     get_unlocked,
 )
 from .services import anomaly, breach, emergency, generator, health, phishing, sharing, strength, sync as sync_service
-from .services import sync as sync_service
 from .services import vault as vault_service
 
 router = APIRouter()

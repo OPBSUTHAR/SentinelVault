@@ -154,7 +154,7 @@ export default function LoginPage() {
           </form>
 
           <div className="small muted" style={{ marginTop: 12, lineHeight: 1.5 }}>
-            Zero-knowledge: your master password never leaves this device — only a key derived through Argon2id does.
+            Your master password is never stored — only a random salt and an HMAC verifier derived through Argon2id.
           </div>
         </Card>
       </div>

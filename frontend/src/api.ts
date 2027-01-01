@@ -243,7 +243,7 @@ export const EmergencyApi = {
   contacts: () => api.get('/emergency/contacts').then((r) => r.data),
   addContact: (body: any) => api.post('/emergency/contacts', body).then((r) => r.data),
   removeContact: (id: string) => api.delete(`/emergency/contacts/${id}`).then((r) => r.data),
-  request: (email: string, message: string) => api.post('/emergency/request', { email, message }).then((r) => r.data),
+  request: (payload: { email: string; message?: string }) => api.post('/emergency/request', payload).then((r) => r.data),
   check: (token: string) => api.get(`/emergency/check/${token}`).then((r) => r.data),
   requests: () => api.get('/emergency/requests').then((r) => r.data),
   decide: (id: string, approve: boolean) => api.post(`/emergency/requests/${id}/decide`, { approve }).then((r) => r.data),

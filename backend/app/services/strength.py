@@ -149,6 +149,9 @@ def analyze(password: str, user_inputs: list[str] | None = None) -> dict:
     feedback: list[str] = []
     penalties_bits = 0.0
 
+    if not password:
+        feedback.append("Enter a password to analyze.")
+
     # Base entropy from length + character pool
     entropy_bits = length * math.log2(pool) if length else 0.0
 

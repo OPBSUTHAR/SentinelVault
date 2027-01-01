@@ -155,4 +155,12 @@ def decide_request(user_id: str, request_id: str, approve: bool, master_key: byt
         "UPDATE emergency_requests SET status = 'approved', bundle_ciphertext = ?, decided_at = ? WHERE id = ?",
         (bundle, utcnow(), request_id),
     )
-    return {"ok": True, "status": "approved", "request_id": request_id, "items_included": len(snapshot)}
+    return {
+        "ok": True,
+        "status": "approved",
+        "request_id": request_id,
+        "items_included": len(snapshot),
+        # Preview for the (already unlocked) owner — the contact receives the
+        # same snapshot decrypted with their request token via check_request().
+        "bundle": snapshot,
+    }

@@ -1,7 +1,68 @@
-import { useEffect, useState } from 'react'
-import { Dices, RefreshCw, ShieldCheck, Wand2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Dices, RefreshCw, ShieldCheck, Volume2, VolumeX, Wand2 } from 'lucide-react'
 import { ToolsApi, errText } from '../api'
 import { Badge, Card, CopyButton, ScoreRing, StrengthMeter, useToast } from '../components/ui'
+
+const VOICE_PREF_KEY = 'sv_voice'
+
+const POLICY_LABELS: Record<string, string> = {
+  basic: 'basic',
+  strong: 'strong',
+  paranoid: 'paranoid',
+  pin: 'PIN',
+  custom: 'custom',
+  passphrase: 'passphrase',
+}
+
+function speechSupported(): boolean {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
+}
+
+let activeUtterance: SpeechSynthesisUtterance | null = null
+
+function stopSpeaking() {
+  if (!speechSupported()) return
+  activeUtterance = null
+  try {
+    window.speechSynthesis.cancel()
+  } catch {
+    /* speech is best-effort */
+  }
+}
+
+function speak(text: string) {
+  if (!speechSupported()) return
+  try {
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = 'en-US'
+    utterance.rate = 1.02
+    utterance.pitch = 1
+    utterance.volume = 1
+    utterance.onend = () => {
+      if (activeUtterance === utterance) activeUtterance = null
+    }
+    activeUtterance = utterance
+    window.speechSynthesis.speak(utterance)
+  } catch {
+    /* Voice feedback is best-effort and must never block generation. */
+  }
+}
+
+/** Spoken summary: policy/category first, then the strength rating and score. */
+function voiceText(category: string, report: any): string {
+  const score = typeof report?.score === 'number' ? Math.round(report.score) : null
+  const rating = report?.rating ? String(report.rating) : 'unknown'
+  const label = POLICY_LABELS[category] || category
+  const subject =
+    category === 'passphrase'
+      ? 'a new passphrase'
+      : category === 'pin'
+        ? 'a new PIN password'
+        : `a new ${label} policy password`
+  const strength = score === null ? `Strength: ${rating}.` : `Strength: ${rating}, ${score} out of 100.`
+  return `Generated ${subject}. ${strength}`
+}
 
 export default function GeneratorPage() {
   const [kind, setKind] = useState<'password' | 'passphrase'>('password')
@@ -12,26 +73,55 @@ export default function GeneratorPage() {
   const [opts, setOpts] = useState({ upper: true, lower: true, digits: true, symbols: true, avoid_ambiguous: false })
   const [result, setResult] = useState('')
   const [report, setReport] = useState<any>(null)
+  const [voiceOn, setVoiceOn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(VOICE_PREF_KEY) !== 'off'
+    } catch {
+      return true
+    }
+  })
+  const genSeq = useRef(0)
+  const canSpeak = speechSupported()
 
   const [testPw, setTestPw] = useState('')
   const [testReport, setTestReport] = useState<any>(null)
   const toast = useToast()
 
+  const toggleVoice = () => {
+    const next = !voiceOn
+    setVoiceOn(next)
+    try {
+      localStorage.setItem(VOICE_PREF_KEY, next ? 'on' : 'off')
+    } catch {
+      /* storage may be unavailable in private mode */
+    }
+    if (!next) stopSpeaking()
+  }
+
   const generate = async () => {
+    const seq = ++genSeq.current
     try {
       let d
+      let category: string
       if (kind === 'passphrase') {
         d = await ToolsApi.generate({ kind: 'passphrase', words })
+        category = 'passphrase'
       } else if (custom) {
         d = await ToolsApi.generate({ length, ...opts })
+        category = 'custom'
       } else {
         d = await ToolsApi.generate({ policy })
+        category = policy
       }
-      setResult(d.password)
       const rep = await ToolsApi.strength(d.password)
+      if (seq !== genSeq.current) return
+      setResult(d.password)
       setReport(rep.report)
+      if (voiceOn && rep.report) {
+        speak(voiceText(category, rep.report))
+      }
     } catch (e) {
-      toast(errText(e), 'error')
+      if (seq === genSeq.current) toast(errText(e), 'error')
     }
   }
 
@@ -39,6 +129,9 @@ export default function GeneratorPage() {
     generate()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, policy, custom, length, words, opts])
+
+  // Stop any queued speech when leaving the generator page.
+  useEffect(() => stopSpeaking, [])
 
   // live analysis of typed passwords
   useEffect(() => {
@@ -56,7 +149,28 @@ export default function GeneratorPage() {
 
   return (
     <div className="grid cols-2" style={{ alignItems: 'start' }}>
-      <Card title="Password generator" sub="Cryptographically secure (CSPRNG) — generated locally on the server, never stored">
+      <Card
+        title="Password generator"
+        sub="Cryptographically secure (CSPRNG) — generated locally on the server, never stored"
+        action={
+          <button
+            type="button"
+            className="btn ghost sm"
+            onClick={toggleVoice}
+            disabled={!canSpeak}
+            aria-pressed={voiceOn}
+            title={
+              canSpeak
+                ? voiceOn
+                  ? 'Voice feedback is on — click to mute'
+                  : 'Voice feedback is off — click to unmute'
+                : 'Voice feedback is not supported in this browser'
+            }
+          >
+            {voiceOn ? <Volume2 size={14} /> : <VolumeX size={14} />} Voice {voiceOn ? 'on' : 'off'}
+          </button>
+        }
+      >
         <div className="tab-row" style={{ marginBottom: 14 }}>
           <button className={`tab ${kind === 'password' ? 'active' : ''}`} onClick={() => setKind('password')}>Password</button>
           <button className={`tab ${kind === 'passphrase' ? 'active' : ''}`} onClick={() => setKind('passphrase')}>Passphrase</button>
@@ -100,7 +214,14 @@ export default function GeneratorPage() {
           </div>
         )}
 
-        <button className="btn wide" onClick={generate}><Dices size={15} /> Generate new</button>
+        <button className="btn wide" onClick={() => generate()}><Dices size={15} /> Generate new</button>
+        <div className="muted small" style={{ marginTop: 8 }}>
+          {canSpeak
+            ? voiceOn
+              ? 'Voice feedback on: each generated password is read aloud with its policy and strength.'
+              : 'Voice feedback muted. Turn it on to hear each password’s policy and strength.'
+            : 'Voice feedback is not supported in this browser.'}
+        </div>
 
         {result && (
           <div style={{ marginTop: 16 }}>

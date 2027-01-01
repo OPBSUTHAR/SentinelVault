@@ -16,7 +16,7 @@ function serving the built SPA.
 
 | Area | What it does |
 | --- | --- |
-| **Password generation** | CSPRNG password & passphrase generator with policies (basic / strong / paranoid / PIN / passphrase). Every generated secret is scored before you save it. |
+| **Password generation** | CSPRNG password & passphrase generator with policies (basic / strong / paranoid / PIN / passphrase / custom). Every generated secret is scored before you save it, and the generator can read the policy category and strength aloud via the Web Speech API (e.g. *"Generated a new paranoid policy password. Strength: strong, 100 out of 100."*) with a mute toggle. |
 | **Breach detection** | "This password was found in a data breach — change it now" via the **HIBP Pwned Passwords** range API (k-anonymity: only a 5-char SHA-1 prefix ever leaves the app). Account/email lookup via the HIBP API when a key is configured, with a built-in reference catalog of famous breaches as fallback. |
 | **Password health** | Per-item strength scoring (zxcvbn-style: dictionaries, keyboard walks, sequences, leetspeak, repetition) plus a vault-wide health score, reuse map, aging report and "change these now" action list. |
 | **Auto-rotation** | One click rotates a single password or **all flagged accounts** to fresh 16-char secrets; vault items are re-encrypted automatically. |
@@ -121,11 +121,42 @@ own SentinelVault API — no third-party server involved.
 
 ---
 
+## 📚 Documentation
+
+- [Developer Notes & Overview](./docs/DEVELOPER_NOTES.md) — WebEnoid Internship submission document for SentinelVault.
+- [Verification Report](./docs/VERIFICATION_REPORT.md) — spec-by-spec verification matrix, test evidence, fixes made during verification, and known gaps.
+
+---
+
 ## 🧪 Verification
 
-A full end-to-end smoke test exercises 58 checks — registration → seeded vault → health scoring →
-rotation → live HIBP lookups (e.g. `password123` is found in 2,266,543 breaches) → sharing view limits →
-emergency bundle release → lock/unlock → brute-force alerts → recovery reset.
+Automated backend test suite (55 tests, fully offline with a deterministic HIBP stand-in):
+
+```powershell
+cd backend
+python -m pytest tests -q        # 55 passed
+```
+
+Coverage: Argon2id/AES-256-GCM/recovery-key/TOTP crypto vectors, generator policies and strength
+analyzer, HIBP k-anonymity parsing/fallback/impact assessment, health/reuse/breach/staleness scoring,
+auto-rotation, sharing expiry/view-limit/revocation, emergency request → approval → bundle release,
+login-anomaly rules, phishing URL heuristics, vault CRUD, change-password/recovery re-encryption, and
+client-carried encrypted sync backup/restore (including the `account_not_synced` 409 self-heal path).
+
+Frontend verification:
+
+```powershell
+cd frontend
+npx tsc --noEmit
+npm run build
+```
+
+Live checks (1 Jan 2027): the HIBP range API responded and `password123` has 52,373,976 recorded
+occurrences; `GET https://sentinelvault-pearl.vercel.app/api/ping` returned
+`200 {"status":"ok","app":"SentinelVault"}`.
+
+See [docs/VERIFICATION_REPORT.md](./docs/VERIFICATION_REPORT.md) for the full spec matrix, fixes made
+during verification, and known gaps.
 
 ---
 
@@ -146,15 +177,20 @@ new deploy, different region) without logging you out.
 
 **https://sentinelvault-pearl.vercel.app** — deployed on Vercel as a single FastAPI serverless function that also serves the React build.
 
-- Register a fresh account on the live site — Argon2id key derivation and AES-256-GCM encryption run fully end-to-end in the cloud.
+- Register a fresh account on the live site — Argon2id key derivation and AES-256-GCM encryption run server-side for each request in the cloud.
 - The demo database lives on ephemeral `/tmp` storage and each serverless instance is independent; the app keeps an encrypted backup of your vault in your browser and restores it to whichever instance serves the request, so your account works across cold starts and instances. (For irreplaceable secrets, still use a production vault.)
 - Auth is stateless: a JWT plus a per-request master-key header — no sessions to lose on deploys or cold starts. Lock the vault any time to drop the key.
-- Breach checks call the live HIBP k-anonymity API from the deployment (`password123` → 2,266,543 hits).
+- Breach checks call the live HIBP k-anonymity API from the deployment (`password123` → 52,373,976 hits when checked on 1 Jan 2027).
 - The auto-fill extension is local-only: load it unpacked from `extension/` and point it at the live URL.
 
 ## ⚠️ Notes & limitations
 
 - Auth is stateless by design (no server session store): the token is a signed JWT and the master key stays client-side, presented per request as `X-SV-Key` only while unlocked. A production hardening pass would add device pairing, WebAuthn and rate limiting.
+- **KDF trust note:** in the current architecture the master password is sent over TLS to the API for Argon2id derivation at register/login/unlock, and the derived master key travels per request in `X-SV-Key`. The server never stores the password, master key or plaintext, but it processes them in memory while serving a request. True client-side zero-knowledge (WebCrypto/WASM KDF + client-side encryption) is future work.
+- **AI is heuristic:** password pattern analysis, breach-impact assessment, login-anomaly detection and phishing detection are deterministic rule/heuristic engines (zxcvbn-style scoring, security rules, URL heuristics). No LLM or trained ML model is bundled.
+- **Enterprise SSO (AD/LDAP/SAML/OIDC) is not implemented** — accounts are self-contained email + master password accounts.
+- **Auto-fill is web-only:** the MV3 extension fills login forms in Chrome/Edge; native desktop and mobile apps are not auto-filled (use Copy).
+- The Vercel demo uses ephemeral `/tmp` SQLite and a demo fallback JWT secret in `index.py`; set `JWT_SECRET` for any real deployment.
 - Live account-breach lookups require a paid HIBP API key (the password range API is free).
 - HTTPS should terminate in front of the API in production.
 
