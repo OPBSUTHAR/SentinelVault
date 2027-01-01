@@ -72,7 +72,7 @@ export default function LoginPage() {
       <div className="auth-wrap">
         {autoLoggedOut && (
           <div className="logout-banner" role="status">
-            <AlertTriangle size={15} /> You were signed out automatically after 1 minute 45 seconds of inactivity to protect your vault.
+            <AlertTriangle size={15} /> Session terminated after 1 minute 45 seconds of inactivity. Please sign in again to continue.
           </div>
         )}
         <Card style={{ maxWidth: 520, width: '100%' }}>
@@ -120,7 +120,7 @@ export default function LoginPage() {
 
         {autoLoggedOut && (
           <div className="logout-banner" role="status" style={{ marginBottom: 14 }}>
-            <AlertTriangle size={15} /> You were signed out automatically after 1 minute 45 seconds of inactivity to protect your vault.
+            <AlertTriangle size={15} /> Session terminated after 1 minute 45 seconds of inactivity. Please sign in again to continue.
           </div>
         )}
 

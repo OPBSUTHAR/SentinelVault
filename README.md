@@ -32,7 +32,7 @@ function serving the built SPA.
 | **Login anomaly detection** | Every sign-in is fingerprinted (device, /16 network, hour). Alerts fire for new devices, new networks, unusual hours, brute-force bursts and "success after failures". |
 | **Phishing detection** | URL analyzer for lookalike brands, suspicious TLDs, punycode, IP hosts, shorteners, lure keywords and more. |
 | **Real-time UX** | Live dashboard, security alerts, sharing countdowns and vault sync refresh automatically on focus and on a 15–20 s interval; a command palette (`Ctrl/⌘ + K`), `g` navigation shortcuts, `?` shortcut help, live API latency chip and pointer spotlight keep every screen interactive. |
-| **Mandatory auto-logout** | After **1 minute 45 seconds (105 s)** without activity the vault locks, local keys are wiped and the session signs out — enforced across tabs, with a live countdown in the top bar. |
+| **Mandatory auto-logout** | After **1 minute 45 seconds (105 s)** without activity a circular **5-to-1 termination countdown** with audio tones appears on screen, prompting re-login; at zero the vault locks, local keys are wiped and the session signs out - enforced across tabs, with a live countdown in the top bar. |
 | **Encryption & crypto** | Argon2id master-key derivation, HKDF subkeys per purpose, AES-256-GCM per item with AAD binding, HMAC verifier (the password is never stored), recovery-key wrapping. |
 
 ---
@@ -195,7 +195,7 @@ new deploy, different region) without logging you out.
 ## ⚠️ Notes & limitations
 
 - Auth is stateless by design (no server session store): the token is a signed JWT and the master key stays client-side, presented per request as `X-SV-Key` only while unlocked. A production hardening pass would add device pairing, WebAuthn and rate limiting.
-- **Auto-logout is client-enforced:** the 105-second inactivity timeout locks the vault, clears the master key and signs out in every open tab; a production server should also enforce short-lived tokens/revocation because a copied JWT remains valid until expiry.
+- **Auto-logout is client-enforced:** the 105-second inactivity timeout shows a 5-second circular countdown with Web Audio tones, then locks the vault, clears the master key and signs out in every open tab; a production server should also enforce short-lived tokens/revocation because a copied JWT remains valid until expiry.
 - **Command palette / shortcuts:** `Ctrl/⌘ + K` opens navigation and actions, `g` then `d v g b s h e t a` jumps between pages, `/` focuses vault search, `?` shows shortcut help and `Esc` closes dialogs. The sidebar becomes a slide-in drawer on screens up to 900 px.
 - **KDF trust note:** in the current architecture the master password is sent over TLS to the API for Argon2id derivation at register/login/unlock, and the derived master key travels per request in `X-SV-Key`. The server never stores the password, master key or plaintext, but it processes them in memory while serving a request. True client-side zero-knowledge (WebCrypto/WASM KDF + client-side encryption) is future work.
 - **AI is heuristic:** password pattern analysis, breach-impact assessment, login-anomaly detection and phishing detection are deterministic rule/heuristic engines (zxcvbn-style scoring, security rules, URL heuristics). No LLM or trained ML model is bundled.

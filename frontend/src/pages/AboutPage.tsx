@@ -68,7 +68,7 @@ const FEATURES = [
   {
     icon: Lock,
     title: 'Mandatory 105-second auto-logout',
-    desc: 'If you leave the app unattended, after 1 minute 45 seconds of inactivity the vault locks, the master key is wiped from memory and you are signed out everywhere in that browser. A live top-bar countdown and cross-tab sync make the policy visible and tamper-resistant.',
+    desc: 'If you leave the app unattended, after 1 minute 45 seconds of inactivity a round clock-style 5-to-1 countdown with audio tones appears on screen, prompting you to sign in again. At zero the vault locks, the master key is wiped from memory and you are signed out everywhere in that browser.',
   },
   {
     icon: FileCheck2,
@@ -220,7 +220,7 @@ export default function AboutPage() {
             <li><b>Auto-fill is web-only:</b> the MV3 extension fills Chrome/Edge login forms; native desktop and mobile apps are not auto-filled.</li>
             <li><b>Enterprise SSO:</b> AD/LDAP/SAML/OIDC and organisation tenancy are not implemented — accounts are self-contained email + master-password accounts.</li>
             <li><b>Serverless demo caveat:</b> Vercel functions use ephemeral <code className="mono">/tmp</code> SQLite; the browser’s encrypted backup sync re-seeds fresh instances. Live account-breach lookups need a paid HIBP API key (the password range API is free).</li>
-            <li><b>Inactivity protection:</b> after 1 minute 45 seconds without interaction the app locks the vault, clears the master key and signs out. Activity is tracked across tabs via a shared deadline; closing the tab and returning later does not bypass the timeout.</li>
+            <li><b>Inactivity protection:</b> after 1 minute 45 seconds without interaction a circular 5-second termination countdown with audio tones appears on screen; at zero the app locks the vault, clears the master key and signs out. Activity is tracked across tabs via a shared deadline; closing the tab and returning later does not bypass the timeout.</li>
             <li><b>Generator saves:</b> explicit Generate &amp; save clicks store the generated password as an encrypted login item tagged <code className="mono">generated</code> with the name you enter; option previews are not silently saved.</li>
           </ul>
         </Card>
@@ -299,7 +299,7 @@ export default function AboutPage() {
             <li><b>Password generation:</b> CSPRNG secrets with policy presets, live scoring, spoken strength/policy feedback and an optional service name box — each Generate &amp; save stores the password in your encrypted vault and shows a saved confirmation + recent list.</li>
             <li><b>Vault upgrades:</b> live stats strip, favourites-only filter, sort modes, search focus with <code className="mono">/</code>, quick copy username/password, custom fields, previous-password history, multi-select bulk rotate/delete and 20-second silent refresh.</li>
             <li><b>Real-time monitoring:</b> dashboard, security alerts/activity, sharing countdowns and vault sync refresh silently on a timer and whenever the tab regains focus, with visible freshness indicators and API latency chip.</li>
-            <li><b>Always-on protection:</b> mandatory 1 minute 45 second inactivity auto-logout with live countdown, master-key wipe and cross-tab lock; breach detection via HIBP k-anonymity, health scoring, auto-rotation, anomaly alerts and phishing URL analysis.</li>
+            <li><b>Always-on protection:</b> mandatory 1 minute 45 second inactivity auto-logout with a circular 5-second on-screen termination clock and audio tones, master-key wipe and cross-tab lock; breach detection via HIBP k-anonymity, health scoring, auto-rotation, anomaly alerts and phishing URL analysis.</li>
             <li><b>Sharing, 2FA &amp; access:</b> token-derived expiring share links, TOTP secrets/QR/live codes, emergency access bundles and recovery-key unlock that re-encrypts the whole vault.</li>
             <li><b>Keyboard &amp; micro-interactions:</b> <code className="mono">Ctrl/⌘+K</code> command palette, <code className="mono">g</code> then <code className="mono">d v g b s h e t a</code> navigation, <code className="mono">?</code> shortcut help, <code className="mono">/</code> vault search, <code className="mono">Esc</code> to close, plus cursor spotlight and responsive mobile navigation drawer.</li>
           </ul>

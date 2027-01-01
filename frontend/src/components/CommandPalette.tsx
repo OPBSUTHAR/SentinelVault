@@ -185,8 +185,9 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
           <div className="shortcut-note">
             <Info size={14} style={{ color: 'var(--accent)' }} />
             <span>
-              For your protection the vault locks itself automatically after <b>1 min 45 sec</b> of inactivity,
-              clears the master key from memory and signs you out. Move the mouse or type anywhere to reset the countdown.
+              For your protection, after <b>1 min 45 sec</b> of inactivity a circular <b>5-second countdown</b> with
+              audio tones appears; when it reaches zero the vault locks, the master key is cleared and you are signed
+              out. Move the mouse or type anywhere before then to reset the inactivity timer.
             </span>
           </div>
         </div>

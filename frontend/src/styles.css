@@ -481,6 +481,94 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .brief-arrow { color: var(--accent); display: flex; justify-content: center; }
 .brief-row > span:last-child { color: var(--text); }
 
+/* ---------- Session termination clock overlay ---------- */
+.session-end-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: radial-gradient(circle at 50% 38%, rgba(28,20,48,.9), rgba(3,6,14,.92));
+  backdrop-filter: blur(8px); animation: fadeIn .2s ease;
+}
+.session-end-card {
+  width: 100%; max-width: 430px; text-align: center;
+  background: linear-gradient(180deg, rgba(22,33,63,.97), rgba(10,16,34,.98));
+  border: 1px solid rgba(239,68,68,.38); border-radius: 24px;
+  padding: 30px 26px 24px; position: relative; overflow: hidden;
+  box-shadow: 0 28px 90px rgba(0,0,0,.65), 0 0 60px rgba(239,68,68,.1);
+  animation: sessionCardIn .22s ease;
+}
+@keyframes sessionCardIn {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+.session-clock {
+  position: relative; width: 172px; height: 172px; margin: 0 auto 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+.session-clock svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  transform: rotate(-90deg); overflow: visible;
+}
+.session-clock-face { fill: rgba(7,11,22,.68); stroke: rgba(31,44,77,.95); stroke-width: 2; }
+.session-clock-tick { stroke: rgba(143,160,201,.5); stroke-width: 2; stroke-linecap: round; }
+.session-ring {
+  fill: none; stroke: var(--danger); stroke-width: 5; stroke-linecap: round;
+  transition: stroke-dashoffset .95s linear;
+  filter: drop-shadow(0 0 6px rgba(239,68,68,.65));
+}
+.session-clock::after {
+  content: ''; position: absolute; left: calc(50% - 3px); top: calc(50% - 3px);
+  width: 6px; height: 6px; border-radius: 50%; background: var(--danger);
+  box-shadow: 0 0 10px rgba(239,68,68,.85);
+}
+.session-clock-hand {
+  position: absolute; left: calc(50% - 1px); bottom: 50%;
+  width: 2px; height: 42px; border-radius: 2px; transform-origin: 50% 100%;
+  background: linear-gradient(to top, rgba(239,68,68,.12), rgba(239,68,68,.82));
+  animation: sessionSweep 5s linear forwards;
+}
+@keyframes sessionSweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.session-count-num {
+  position: relative; z-index: 1; font-size: 68px; font-weight: 800; line-height: 1;
+  color: #fff; text-shadow: 0 0 26px rgba(239,68,68,.7);
+  font-variant-numeric: tabular-nums; animation: countPop .48s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes countPop {
+  0% { opacity: .2; transform: scale(.72); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.session-end-title { margin: 0 0 8px; font-size: 20px; color: #fecaca; letter-spacing: -.01em; }
+.session-end-desc {
+  margin: 0 auto 14px; max-width: 340px; color: var(--muted);
+  font-size: 13px; line-height: 1.65;
+}
+.session-end-count {
+  display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px;
+  color: var(--text); background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.3); border-radius: 999px;
+  padding: 6px 14px; margin-bottom: 12px;
+}
+.session-end-count b {
+  font-size: 17px; color: #fca5a5; font-variant-numeric: tabular-nums;
+  min-width: 12px; display: inline-block; text-align: center;
+}
+.session-end-cta {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 12px; color: var(--muted); margin: 0 auto 18px;
+}
+.session-end-cta svg { color: var(--accent); }
+.session-end-bar { height: 4px; border-radius: 999px; background: rgba(31,44,77,.85); overflow: hidden; }
+.session-end-bar span {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--danger));
+  transition: width .95s linear;
+}
+@media (max-width: 480px) {
+  .session-end-card { padding: 24px 18px 20px; border-radius: 20px; }
+  .session-clock { width: 150px; height: 150px; }
+  .session-count-num { font-size: 58px; }
+}
+
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 1100px) {
   .stats-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }

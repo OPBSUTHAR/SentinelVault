@@ -10,6 +10,7 @@ import { useAuth } from '../store'
 import { Spinner } from './ui'
 import Footer from './Footer'
 import CommandPalette, { PaletteAction, ShortcutHelp } from './CommandPalette'
+import { playCountdownTone, unlockAudio } from '../sound'
 
 const NAV = [
   { section: 'Vault' },
@@ -30,6 +31,10 @@ const NAV = [
 /** Mandatory idle auto-logout window: 1 minute 45 seconds. */
 const AUTO_LOGOUT_MS = 105_000
 const AUTO_LOGOUT_KEY = 'sv_autologout_at'
+/** On-screen clock countdown shown before the session is actually terminated. */
+const TERMINATION_SECONDS = 5
+const CLOCK_RADIUS = 52
+const CLOCK_CIRCUMFERENCE = 2 * Math.PI * CLOCK_RADIUS
 
 const GOTO: Record<string, string> = {
   d: '/', v: '/vault', g: '/generator', b: '/breach', s: '/security',
@@ -55,6 +60,7 @@ export default function Layout() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [remaining, setRemaining] = useState(AUTO_LOGOUT_MS)
+  const [terminationLeft, setTerminationLeft] = useState<number | null>(null)
   const [live, setLive] = useState<{ status: 'checking' | 'online' | 'offline'; latency: number | null }>({
     status: 'checking',
     latency: null,
@@ -63,6 +69,7 @@ export default function Layout() {
   const deadlineRef = useRef(0)
   const lastTouchRef = useRef(0)
   const loggingOutRef = useRef(false)
+  const terminatingRef = useRef(false)
   const gPrefixRef = useRef(0)
   const glowRef = useRef<HTMLDivElement>(null)
 
@@ -174,7 +181,12 @@ export default function Layout() {
     setRemaining(Math.max(0, initial - Date.now()))
 
     const onActivity = () => {
-      if (loggingOutRef.current) return
+      if (loggingOutRef.current || terminatingRef.current) return
+      try {
+        unlockAudio()
+      } catch {
+        /* audio unavailable */
+      }
       const now = Date.now()
       if (now - lastTouchRef.current < 700) return
       lastTouchRef.current = now
@@ -203,7 +215,13 @@ export default function Layout() {
       }
       const left = Math.max(0, dl - Date.now())
       setRemaining(left)
-      if (left <= 0) autoLogout()
+      if (left <= 0 && !terminatingRef.current && !loggingOutRef.current) {
+        // Idle window elapsed: show the 5-second circular session-termination clock
+        // before actually locking the vault and returning to the sign-in screen.
+        terminatingRef.current = true
+        setTerminationLeft(TERMINATION_SECONDS)
+        playCountdownTone(TERMINATION_SECONDS)
+      }
     }, 250)
 
     return () => {
@@ -211,6 +229,21 @@ export default function Layout() {
       window.clearInterval(tick)
     }
   }, [autoLogout])
+
+  // 5 → 4 → 3 → 2 → 1 termination countdown, one tone per second, then sign out.
+  useEffect(() => {
+    if (terminationLeft === null) return
+    const id = window.setTimeout(() => {
+      if (terminationLeft <= 1) {
+        autoLogout()
+        return
+      }
+      const next = terminationLeft - 1
+      setTerminationLeft(next)
+      playCountdownTone(next)
+    }, 1000)
+    return () => window.clearTimeout(id)
+  }, [terminationLeft, autoLogout])
 
   // Keep tabs in sync: logout in one tab signs out the others; activity extends deadlines.
   useEffect(() => {
@@ -425,6 +458,59 @@ export default function Layout() {
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={paletteActions} />
       <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
+
+      {terminationLeft !== null && (
+        <div
+          className="session-end-overlay"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="session-end-title"
+          aria-describedby="session-end-desc"
+        >
+          <div className="session-end-card">
+            <div className="session-clock" aria-hidden="true">
+              <svg viewBox="0 0 120 120">
+                <circle className="session-clock-face" cx="60" cy="60" r={CLOCK_RADIUS} />
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <line
+                    key={i}
+                    className="session-clock-tick"
+                    x1="60"
+                    y1="12"
+                    x2="60"
+                    y2={i % 3 === 0 ? '19' : '16'}
+                    transform={`rotate(${i * 30} 60 60)`}
+                  />
+                ))}
+                <circle
+                  className="session-ring"
+                  cx="60"
+                  cy="60"
+                  r={CLOCK_RADIUS}
+                  strokeDasharray={CLOCK_CIRCUMFERENCE}
+                  style={{ strokeDashoffset: CLOCK_CIRCUMFERENCE * (1 - terminationLeft / TERMINATION_SECONDS) }}
+                />
+              </svg>
+              <div className="session-clock-hand" key={terminationLeft} />
+              <span className="session-count-num" key={`n-${terminationLeft}`}>{terminationLeft}</span>
+            </div>
+            <h2 id="session-end-title" className="session-end-title">Session terminating</h2>
+            <p id="session-end-desc" className="session-end-desc">
+              You've been inactive for 1 minute 45 seconds. For your security, SentinelVault is locking
+              your vault and signing you out.
+            </p>
+            <div className="session-end-count" role="status" aria-live="assertive">
+              Signing out in <b>{terminationLeft}</b> second{terminationLeft === 1 ? '' : 's'}…
+            </div>
+            <div className="session-end-cta">
+              <Lock size={14} /> Please sign in again to continue
+            </div>
+            <div className="session-end-bar" aria-hidden="true">
+              <span style={{ width: `${(terminationLeft / TERMINATION_SECONDS) * 100}%` }} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
