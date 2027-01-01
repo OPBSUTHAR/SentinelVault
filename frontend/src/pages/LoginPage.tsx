@@ -139,7 +139,7 @@ export default function LoginPage() {
             {mode === 'register' && (
               <div className="field">
                 <label>Display name</label>
-                <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Omprakash Suthar" />
+                <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
               </div>
             )}
             {mode !== 'recovery' ? (
