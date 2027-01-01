@@ -17,8 +17,12 @@ logger = logging.getLogger("sentinelvault")
 
 app = FastAPI(
     title="SentinelVault API",
-    description="AI-powered password manager — zero-knowledge vault, breach monitoring, health scoring.",
+    description=(
+        "AI-powered password manager — zero-knowledge vault, breach monitoring, health scoring. "
+        "© 2026 Omprakash Suthar (@OPBSUTHAR) — Intern at WebEnoid."
+    ),
     version="1.0.0",
+    contact={"name": "Omprakash Suthar (@OPBSUTHAR) — Intern at WebEnoid", "url": "https://github.com/OPBSUTHAR"},
     docs_url="/api/docs",
     redoc_url=None,
     openapi_url="/api/openapi.json",

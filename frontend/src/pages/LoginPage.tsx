@@ -4,6 +4,7 @@ import { ShieldCheck, KeyRound, AlertTriangle } from 'lucide-react'
 import { AuthApi, errText, setMasterKey, SyncApi } from '../api'
 import { useAuth } from '../store'
 import { Card, CopyButton, useToast } from '../components/ui'
+import Footer from '../components/Footer'
 
 type Mode = 'login' | 'register' | 'recovery'
 
@@ -64,7 +65,7 @@ export default function LoginPage() {
   if (issuedKey) {
     return (
       <div className="auth-wrap">
-        <Card style={{ maxWidth: 520 }}>
+        <Card style={{ maxWidth: 520, width: '100%' }}>
           <div className="auth-logo">
             <img src="/shield.svg" alt="" />
             <div>
@@ -91,6 +92,7 @@ export default function LoginPage() {
             <ShieldCheck size={15} /> Continue to my vault
           </button>
         </Card>
+        <Footer variant="auth" />
       </div>
     )
   }
@@ -158,6 +160,7 @@ export default function LoginPage() {
           </div>
         </Card>
       </div>
+      <Footer variant="auth" />
     </div>
   )
 }

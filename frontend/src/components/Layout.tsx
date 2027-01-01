@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, KeyRound, Wand2, ShieldAlert, Radar, Share2, Siren, Settings as SettingsIcon,
-  Lock, Unlock, LogOut, Bell, ShieldCheck,
+  Lock, Unlock, LogOut, Bell, ShieldCheck, Info,
 } from 'lucide-react'
 import { AuthApi, SecurityApi, SyncApi, setMasterKey } from '../api'
 import { useAuth } from '../store'
 import { Spinner } from './ui'
+import Footer from './Footer'
 
 const NAV = [
   { section: 'Vault' },
@@ -21,6 +22,7 @@ const NAV = [
   { to: '/emergency', label: 'Emergency Access', icon: Siren },
   { section: 'Account' },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
+  { to: '/about', label: 'About', icon: Info },
 ]
 
 export default function Layout() {
@@ -124,6 +126,7 @@ export default function Layout() {
         <main className="page">
           <Outlet />
         </main>
+        <Footer />
       </div>
     </div>
   )

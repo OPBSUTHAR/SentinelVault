@@ -191,4 +191,4 @@ npm run build
 
 ---
 
-*Prepared by **Omprakash Suthar ([@OPBSUTHAR](https://github.com/OPBSUTHAR))** — WebEnoid Internship.*
+*© 2026 **Omprakash Suthar ([@OPBSUTHAR](https://github.com/OPBSUTHAR))** — Intern at WebEnoid (19 July 2026 – 05 September 2026).*

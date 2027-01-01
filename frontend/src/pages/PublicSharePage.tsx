@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { SharesApi, errText } from '../api'
 import { CopyButton, Spinner } from '../components/ui'
+import Footer from '../components/Footer'
 
 export default function PublicSharePage() {
   const { token } = useParams()
@@ -73,6 +74,7 @@ export default function PublicSharePage() {
           </>
         )}
       </div>
+      <Footer variant="auth" />
     </div>
   )
 }

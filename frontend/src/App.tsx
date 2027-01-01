@@ -11,6 +11,7 @@ import SecurityPage from './pages/SecurityPage'
 import SharingPage from './pages/SharingPage'
 import EmergencyPage from './pages/EmergencyPage'
 import SettingsPage from './pages/SettingsPage'
+import AboutPage from './pages/AboutPage'
 import PublicSharePage from './pages/PublicSharePage'
 import PublicEmergencyPage from './pages/PublicEmergencyPage'
 
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="sharing" element={<SharingPage />} />
           <Route path="emergency" element={<EmergencyPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="about" element={<AboutPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

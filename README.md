@@ -197,3 +197,8 @@ new deploy, different region) without logging you out.
 ## 📄 License
 
 MIT — see [LICENSE](./LICENSE).
+
+---
+
+© 2026 **Omprakash Suthar ([@OPBSUTHAR](https://github.com/OPBSUTHAR))** — **Intern at WebEnoid**.
+Built during the WebEnoid Internship (19 July 2026 – 05 September 2026).

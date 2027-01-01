@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { Eye, EyeOff, LifeBuoy, ShieldAlert, ShieldCheck, Send } from 'lucide-react'
 import { EmergencyApi, errText } from '../api'
 import { Badge, CopyButton, Spinner, timeAgo, useToast } from '../components/ui'
+import Footer from '../components/Footer'
 
 export default function PublicEmergencyPage() {
   const { token } = useParams()
@@ -88,6 +89,7 @@ function StatusView({ token }: { token: string }) {
           </>
         )}
       </div>
+      <Footer variant="auth" />
     </div>
   )
 }
@@ -154,6 +156,7 @@ function RequestView() {
           </>
         )}
       </div>
+      <Footer variant="auth" />
     </div>
   )
 }

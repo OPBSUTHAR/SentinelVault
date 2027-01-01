@@ -2,6 +2,7 @@
   "name": "sentinelvault-frontend",
   "private": true,
   "version": "1.0.0",
+  "author": "Omprakash Suthar (@OPBSUTHAR) — Intern at WebEnoid",
   "type": "module",
   "scripts": {
     "dev": "vite",

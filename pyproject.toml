@@ -5,6 +5,7 @@ entrypoint = "index:app"
 name = "sentinelvault"
 version = "1.0.0"
 description = "AI-powered password manager - zero-knowledge vault, breach monitoring, health scoring"
+authors = [{ name = "Omprakash Suthar (@OPBSUTHAR) — Intern at WebEnoid" }]
 requires-python = ">=3.11"
 dependencies = [
     "fastapi==0.115.0",
