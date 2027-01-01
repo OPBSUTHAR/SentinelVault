@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link2, Share2, Trash2 } from 'lucide-react'
 import { SharesApi, VaultApi, errText } from '../api'
 import UnlockGate from '../components/UnlockGate'
+import { useLiveRefresh } from '../hooks/useLiveRefresh'
 import { Badge, Card, CopyButton, Empty, Spinner, timeAgo, useToast } from '../components/ui'
 
 export default function SharingPage() {
@@ -19,10 +20,11 @@ function SharingInner() {
   const [form, setForm] = useState({ item_id: '', label: '', expires_in_hours: 72, max_views: 5, include_password: true })
   const [created, setCreated] = useState<any>(null)
   const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(Date.now())
   const toast = useToast()
 
-  const load = () => {
-    setLoading(true)
+  const load = (silent = false) => {
+    if (!silent) setLoading(true)
     Promise.all([VaultApi.list(), SharesApi.list()])
       .then(([v, s]) => {
         const items = v.items || []
@@ -31,11 +33,38 @@ function SharingInner() {
         setItems(items)
         setShares((s.shares || []).map((sh: any) => ({ ...sh, item_title: byId[sh.item_id]?.title || sh.item_id })))
         if (!form.item_id && items.length) setForm((f) => ({ ...f, item_id: items[0].id }))
+        setNow(Date.now())
       })
-      .catch((e) => toast(errText(e), 'error'))
-      .finally(() => setLoading(false))
+      .catch((e) => {
+        if (!silent) toast(errText(e), 'error')
+      })
+      .finally(() => {
+        if (!silent) setLoading(false)
+      })
   }
-  useEffect(load, [])
+  useEffect(() => {
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Live expiry countdown + silent share/list sync while the page is open.
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  useLiveRefresh(() => load(true), 20000)
+
+  const left = (iso?: string) => {
+    if (!iso) return 'no expiry'
+    const ms = new Date(iso).getTime() - now
+    if (ms <= 0) return 'expired'
+    const total = Math.floor(ms / 1000)
+    const d = Math.floor(total / 86400)
+    const h = Math.floor((total % 86400) / 3600)
+    const m = Math.floor((total % 3600) / 60)
+    const s = total % 60
+    return d > 0 ? `${d}d ${h}h left` : h > 0 ? `${h}h ${m}m left` : `${m}m ${String(s).padStart(2, '0')}s left`
+  }
 
   const create = async () => {
     if (!form.item_id) return toast('Pick an item to share', 'error')
@@ -43,7 +72,7 @@ function SharingInner() {
     try {
       const d = await SharesApi.create(form)
       setCreated(d.share)
-      load()
+      load(true)
     } catch (e) {
       toast(errText(e), 'error')
     } finally {
@@ -55,13 +84,17 @@ function SharingInner() {
     try {
       await SharesApi.revoke(id)
       toast('Share link revoked', 'success')
-      load()
+      load(true)
     } catch (e) {
       toast(errText(e), 'error')
     }
   }
 
-  const status = (s: any) => (s.revoked ? 'revoked' : s.expired ? 'expired' : 'active')
+  const status = (s: any) => {
+    if (s.revoked) return 'revoked'
+    if (s.expired || (s.expires_at && new Date(s.expires_at).getTime() <= now)) return 'expired'
+    return 'active'
+  }
   const statusTone = (s: string) => (s === 'active' ? 'ok' : s === 'expired' ? 'warn' : 'danger')
 
   if (loading) return <Spinner />
@@ -118,12 +151,17 @@ function SharingInner() {
               </code>
               <CopyButton text={created.url} label="Copy link" />
             </div>
-            <div className="time" style={{ marginTop: 8 }}>expires {new Date(created.expires_at).toLocaleString()} · max {created.max_views} view(s)</div>
+            <div className="time" style={{ marginTop: 8 }}>
+              expires {new Date(created.expires_at).toLocaleString()} · <b>{left(created.expires_at)}</b> · max {created.max_views} view(s)
+            </div>
           </div>
         )}
       </Card>
 
-      <Card title="Active & past shares">
+      <Card
+        title="Active & past shares"
+        action={<span className="live-inline" title="Share statuses and expiry countdowns update live"><span className="live-dot" /> live</span>}
+      >
         {shares.length === 0 ? (
           <Empty text="No shares created yet." />
         ) : (
@@ -137,7 +175,14 @@ function SharingInner() {
                     <td>{s.label || '—'}</td>
                     <td className="small">{s.item_title || s.item_id}</td>
                     <td className="mono small">{s.views}/{s.max_views}</td>
-                    <td className="muted small">{s.expires_at ? new Date(s.expires_at).toLocaleDateString() : '—'}</td>
+                    <td className="muted small">
+                      {s.expires_at ? (
+                        <>
+                          <div>{new Date(s.expires_at).toLocaleString()}</div>
+                          <div style={{ color: st === 'active' ? 'var(--accent)' : 'var(--muted)' }}>{st === 'active' ? left(s.expires_at) : st}</div>
+                        </>
+                      ) : '—'}
+                    </td>
                     <td><Badge tone={statusTone(st)}>{st}</Badge></td>
                     <td style={{ textAlign: 'right' }}>
                       {st === 'active' && (

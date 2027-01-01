@@ -16,7 +16,7 @@ Companion document: [DEVELOPER_NOTES.md](./DEVELOPER_NOTES.md).
 ## 1. Verification method
 
 1. **Static review** of every backend module, frontend page/API client, browser extension file, deployment config and README.
-2. **Automated backend tests** — added a 55-test offline pytest suite (`backend/tests/`) using a temporary SQLite database and a deterministic fake Have I Been Pwned transport. Run on Python 3.12.15.
+2. **Automated backend tests** — added an offline pytest suite (`backend/tests/`) using a temporary SQLite database and a deterministic fake Have I Been Pwned transport. Run on Python 3.12.15. The suite was later extended to **57 tests** for vault custom fields, password history and favourite toggling.
 3. **Frontend checks** — TypeScript type-check (`npx tsc --noEmit`) and production bundling (`npm run build`).
 4. **Live checks** — real HTTP requests to the HIBP Pwned Passwords range API and the deployed Vercel `/api/ping`.
 5. **Gap closure** — bugs found during review were fixed (Section 5), and remaining gaps are stated plainly (Section 6).
@@ -64,9 +64,11 @@ python -m pytest tests -q --disable-warnings
 Result:
 
 ```text
-.......................................................                  [100%]
-55 passed, 92 warnings in 4.67s
+.........................................................                [100%]
+57 passed, 118 warnings in 5.12s
 ```
+
+*(Initial verification run: 55 passed, 92 warnings in 4.67s; the two new vault tests bring the current suite to 57.)*
 
 | Test file | Tests | Coverage |
 | --- | ---: | --- |
@@ -75,10 +77,10 @@ Result:
 | `backend/tests/test_breach_health.py` | 8 | k-anonymity prefix-only request + padding header, offline degradation, email catalog/live-with-key, impact assessment, encrypted vault storage + list password hiding + wrong-key failure, update keeps password/breach flag when blank and resets breach on change, rotation audit event, health scoring (reuse/weak/breach/stale/change-now/empty) |
 | `backend/tests/test_security_services.py` | 9 | Login baseline, new-device/network alerts, brute-force and success-after-failures, unusual-hour detection, phishing malicious/safe/IP/punycode/shortener/redirect/download/invalid cases, score cap |
 | `backend/tests/test_sharing_emergency.py` | 5 | Share view limits, wrong/unknown/malformed token handling, revocation, expiry, password omission, missing item; emergency pending/approval/denial, locked-vault refusal, ownership checks, bundle release, contact removal |
-| `backend/tests/test_api_flow.py` | 12 | Ping, registration validation, login/unlock/lock, vault CRUD, tools (generate/strength/phishing/TOTP/QR), full three-account breach → auto-rotate flow, demo seed + bulk rotation, share endpoints, emergency endpoints incl. approval preview, security alerts/summary, change-password + recovery re-encryption, sync backup/restore on wiped DB, newer-wins merge, foreign/anonymous account protection |
-| **Total** | **55** | All passed; suite is fully offline (fake HIBP transport + temporary SQLite database). |
+| `backend/tests/test_api_flow.py` | 14 | Ping, registration validation, login/unlock/lock, vault CRUD, tools (generate/strength/phishing/TOTP/QR), full three-account breach → auto-rotate flow, demo seed + bulk rotation, share endpoints, emergency endpoints incl. approval preview, security alerts/summary, change-password + recovery re-encryption, sync backup/restore on wiped DB, newer-wins merge, foreign/anonymous account protection, vault custom fields/password history (incl. list stripping, blank update preservation, 10-item cap) and favourite toggle endpoint |
+| **Total** | **57** | All passed; suite is fully offline (fake HIBP transport + temporary SQLite database). |
 
-The 92 warnings are non-fatal dependency/deprecation warnings (for example `python-jose`/`datetime.utcnow` usage in dependencies); they do not fail the suite.
+The warnings are non-fatal dependency/deprecation warnings (for example `python-jose`/`datetime.utcnow` usage in dependencies); they do not fail the suite.
 
 ---
 
@@ -176,7 +178,7 @@ No `node_modules/`, `dist/`, `.env`, or database files are committed.
 ```powershell
 # Backend tests (Python 3.12 with backend/requirements.txt installed)
 cd D:\vscode\SentinelVault\backend
-python -m pytest tests -q        # 55 passed
+python -m pytest tests -q        # 57 passed
 
 # Frontend type-check and production build
 cd D:\vscode\SentinelVault\frontend

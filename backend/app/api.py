@@ -72,6 +72,11 @@ class ChangePasswordBody(BaseModel):
     new_password: str
 
 
+class CustomFieldBody(BaseModel):
+    label: str = ""
+    value: str = ""
+
+
 class ItemBody(BaseModel):
     category: str = "login"
     title: str = ""
@@ -82,7 +87,12 @@ class ItemBody(BaseModel):
     notes: str = ""
     totp_secret: str = ""
     tags: list[str] = []
+    custom_fields: list[CustomFieldBody] = []
     favorite: bool = False
+
+
+class FavoriteBody(BaseModel):
+    favorite: bool
 
 
 class RotateBody(BaseModel):
@@ -386,6 +396,13 @@ def update_item(item_id: str, body: ItemBody, auth: dict = Depends(get_unlocked)
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
     return {"item": item}
+
+
+@router.post("/vault/items/{item_id}/favorite")
+def favorite_item(item_id: str, body: FavoriteBody, auth: dict = Depends(get_unlocked)):
+    if not vault_service.set_favorite(auth["user_id"], item_id, body.favorite):
+        raise HTTPException(status_code=404, detail="Item not found")
+    return {"ok": True, "favorite": body.favorite}
 
 
 @router.delete("/vault/items/{item_id}")

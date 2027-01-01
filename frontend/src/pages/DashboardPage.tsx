@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, RefreshCw, ShieldCheck, Sparkles, Wand2, KeyRound, Radar } from 'lucide-react'
 import { DashboardApi, VaultApi, errText } from '../api'
 import UnlockGate from '../components/UnlockGate'
+import { useLiveRefresh } from '../hooks/useLiveRefresh'
 import { Badge, Card, CopyButton, Empty, Modal, ScoreRing, Spinner, severityTone, timeAgo, useToast } from '../components/ui'
 
 export default function DashboardPage() {
@@ -18,17 +19,31 @@ function DashboardInner() {
   const [loading, setLoading] = useState(true)
   const [newPasswords, setNewPasswords] = useState<any[] | null>(null)
   const [seeding, setSeeding] = useState(false)
+  const [refreshedAt, setRefreshedAt] = useState(Date.now())
   const toast = useToast()
 
-  const load = () => {
-    setLoading(true)
+  const load = (silent = false) => {
+    if (!silent) setLoading(true)
     DashboardApi.load()
-      .then(setData)
-      .catch((e) => toast(errText(e), 'error'))
-      .finally(() => setLoading(false))
+      .then((d) => {
+        setData(d)
+        setRefreshedAt(Date.now())
+      })
+      .catch((e) => {
+        if (!silent) toast(errText(e), 'error')
+      })
+      .finally(() => {
+        if (!silent) setLoading(false)
+      })
   }
 
-  useEffect(load, [])
+  useEffect(() => {
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Live dashboard: silent refresh every 15s and whenever the tab regains focus.
+  useLiveRefresh(() => load(true), 15000)
 
   const rotateAll = async () => {
     const ids = (data?.change_now || []).map((c: any) => c.id)
@@ -64,6 +79,12 @@ function DashboardInner() {
 
   return (
     <div className="grid" style={{ gap: 18 }}>
+      <div className="row wrap" style={{ justifyContent: 'space-between' }}>
+        <span className="live-inline" title="Dashboard data refreshes silently every 15 seconds and when you return to this tab">
+          <span className="live-dot" /> Real-time dashboard · updated {timeAgo(new Date(refreshedAt).toISOString())}
+        </span>
+        <span className="muted small">Auto-refreshes every 15s</span>
+      </div>
       <div className="hero">
         <Card>
           <div className="row" style={{ gap: 22, alignItems: 'center' }}>

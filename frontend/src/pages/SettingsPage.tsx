@@ -58,6 +58,8 @@ export default function SettingsPage() {
   }
 
   const signOut = () => {
+    AuthApi.lock().catch(() => {})
+    setMasterKey(null)
     logout()
     navigate('/login')
   }
@@ -78,7 +80,11 @@ export default function SettingsPage() {
           </div>
           <div className="muted small" style={{ marginTop: 14 }}>
             <BookOpen size={12} /> API reference is available at <a href="/api/docs" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>/api/docs</a>.
-            Zero-knowledge design: the server only ever stores ciphertext, salts and verifiers — never your master password.
+            The server stores only ciphertext, salts and verifiers — never your master password.
+          </div>
+          <div className="muted small" style={{ marginTop: 10, lineHeight: 1.6 }}>
+            <Lock size={12} /> Auto-logout is always on: after <b>1 minute 45 seconds</b> of inactivity your vault locks and
+            signs out automatically. The timer resets whenever you interact with the app and is synced across open tabs.
           </div>
         </Card>
 

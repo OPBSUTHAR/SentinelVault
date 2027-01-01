@@ -207,6 +207,8 @@ export const VaultApi = {
   remove: (id: string) => api.delete(`/vault/items/${id}`).then((r) => r.data),
   rotate: (id: string, policy = 'strong') => api.post(`/vault/items/${id}/rotate`, { policy }).then((r) => r.data),
   rotateBulk: (item_ids: string[], policy = 'strong') => api.post('/vault/rotate', { item_ids, policy }).then((r) => r.data),
+  setFavorite: (id: string, favorite: boolean) =>
+    api.post(`/vault/items/${id}/favorite`, { favorite }).then((r) => r.data),
   health: () => api.get('/vault/health').then((r) => r.data),
   totp: (id: string) => api.get(`/vault/items/${id}/totp`).then((r) => r.data),
   seedDemo: () => api.post('/vault/seed-demo').then((r) => r.data),
@@ -251,4 +253,8 @@ export const EmergencyApi = {
 
 export const DashboardApi = {
   load: () => api.get('/dashboard').then((r) => r.data),
+}
+
+export const SystemApi = {
+  ping: () => api.get('/ping', { timeout: 8000 }).then((r) => r.data),
 }

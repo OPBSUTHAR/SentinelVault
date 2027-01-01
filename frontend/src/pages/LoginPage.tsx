@@ -19,6 +19,11 @@ export default function LoginPage() {
   const [err, setErr] = useState('')
   const [issuedKey, setIssuedKey] = useState('')
   const [savedKey, setSavedKey] = useState(false)
+  const [autoLoggedOut] = useState(() => {
+    const flagged = sessionStorage.getItem('sv_auto_logout') === '1'
+    if (flagged) sessionStorage.removeItem('sv_auto_logout')
+    return flagged
+  })
   const { setAuth } = useAuth()
   const navigate = useNavigate()
   const toast = useToast()
@@ -65,6 +70,11 @@ export default function LoginPage() {
   if (issuedKey) {
     return (
       <div className="auth-wrap">
+        {autoLoggedOut && (
+          <div className="logout-banner" role="status">
+            <AlertTriangle size={15} /> You were signed out automatically after 1 minute 45 seconds of inactivity to protect your vault.
+          </div>
+        )}
         <Card style={{ maxWidth: 520, width: '100%' }}>
           <div className="auth-logo">
             <img src="/shield.svg" alt="" />
@@ -107,6 +117,12 @@ export default function LoginPage() {
             <div className="muted small">AI-powered password manager</div>
           </div>
         </div>
+
+        {autoLoggedOut && (
+          <div className="logout-banner" role="status" style={{ marginBottom: 14 }}>
+            <AlertTriangle size={15} /> You were signed out automatically after 1 minute 45 seconds of inactivity to protect your vault.
+          </div>
+        )}
 
         <Card>
           <div className="tab-row">

@@ -10,13 +10,19 @@ React + Vite dashboard.
 The whole stack runs locally with one command and deploys to Vercel as a single serverless
 function serving the built SPA.
 
+> **Naming note (WebEnoid Internship project):** WebEnoid assigned this internship project as
+> **“AI Password”** (an AI-powered password manager). The delivered implementation was branded
+> **SentinelVault** — it is the same project, repository, codebase and live deployment. The in-app
+> **About** page includes the full brief-to-delivery mapping for reviewers.
+
 ---
 
 ## ✨ Features
 
 | Area | What it does |
 | --- | --- |
-| **Password generation** | CSPRNG password & passphrase generator with policies (basic / strong / paranoid / PIN / passphrase / custom). Every generated secret is scored before you save it, and the generator can read the policy category and strength aloud via the Web Speech API (e.g. *"Generated a new paranoid policy password. Strength: strong, 100 out of 100."*) with a mute toggle. |
+| **Password generation** | CSPRNG password & passphrase generator with policies (basic / strong / paranoid / PIN / passphrase / custom). Every explicit **Generate & save to vault** click asks for a password name (e.g. *Snapchat*) and stores the secret as an encrypted login item tagged `generated`; the generator also reads the policy category and strength aloud via the Web Speech API with a mute toggle. |
+| **Vault** | Encrypted logins, cards, notes and identities with live stats (total, favourites, needs attention, 2FA ready, generated), category/search/favourites filters, sorting, quick copy, custom fields, password history (last 10), per-item strength and breach flags, TOTP codes/QR, single/bulk auto-rotation, bulk delete and quick favourite toggling. |
 | **Breach detection** | "This password was found in a data breach — change it now" via the **HIBP Pwned Passwords** range API (k-anonymity: only a 5-char SHA-1 prefix ever leaves the app). Account/email lookup via the HIBP API when a key is configured, with a built-in reference catalog of famous breaches as fallback. |
 | **Password health** | Per-item strength scoring (zxcvbn-style: dictionaries, keyboard walks, sequences, leetspeak, repetition) plus a vault-wide health score, reuse map, aging report and "change these now" action list. |
 | **Auto-rotation** | One click rotates a single password or **all flagged accounts** to fresh 16-char secrets; vault items are re-encrypted automatically. |
@@ -25,7 +31,9 @@ function serving the built SPA.
 | **Emergency access** | Trusted contacts request access; the owner (with the vault unlocked) approves and an encrypted bundle is released to the contact's tracking link. |
 | **Login anomaly detection** | Every sign-in is fingerprinted (device, /16 network, hour). Alerts fire for new devices, new networks, unusual hours, brute-force bursts and "success after failures". |
 | **Phishing detection** | URL analyzer for lookalike brands, suspicious TLDs, punycode, IP hosts, shorteners, lure keywords and more. |
-| **Zero-knowledge crypto** | Argon2id master-key derivation, HKDF subkeys per purpose, AES-256-GCM per item with AAD binding, HMAC verifier (the password is never stored), recovery-key wrapping. |
+| **Real-time UX** | Live dashboard, security alerts, sharing countdowns and vault sync refresh automatically on focus and on a 15–20 s interval; a command palette (`Ctrl/⌘ + K`), `g` navigation shortcuts, `?` shortcut help, live API latency chip and pointer spotlight keep every screen interactive. |
+| **Mandatory auto-logout** | After **1 minute 45 seconds (105 s)** without activity the vault locks, local keys are wiped and the session signs out — enforced across tabs, with a live countdown in the top bar. |
+| **Encryption & crypto** | Argon2id master-key derivation, HKDF subkeys per purpose, AES-256-GCM per item with AAD binding, HMAC verifier (the password is never stored), recovery-key wrapping. |
 
 ---
 
@@ -111,7 +119,7 @@ own SentinelVault API — no third-party server involved.
 ## 🔌 API overview (all under `/api`)
 
 - `POST /auth/register|login|unlock|lock|change-password|recovery`, `GET /auth/me`
-- `GET|POST /vault/items`, `GET|PUT|DELETE /vault/items/{id}`, `POST /vault/rotate`, `GET /vault/health`, `GET /vault/items/{id}/totp`, `POST /vault/seed-demo`
+- `GET|POST /vault/items`, `GET|PUT|DELETE /vault/items/{id}`, `POST /vault/items/{id}/favorite`, `POST /vault/rotate`, `GET /vault/health`, `GET /vault/items/{id}/totp`, `POST /vault/seed-demo`
 - `POST /tools/strength|generate|phishing|totp/code|totp/verify|totp/generate|totp/qr`, `GET /tools/policies`
 - `POST /security/check-password|check-email`, `GET /security/events|alerts|summary`, `POST /security/alerts/{id}/read`
 - `POST|GET /shares`, `DELETE /shares/{id}`, `GET /shares/view/{token}` *(public)*
@@ -130,18 +138,19 @@ own SentinelVault API — no third-party server involved.
 
 ## 🧪 Verification
 
-Automated backend test suite (55 tests, fully offline with a deterministic HIBP stand-in):
+Automated backend test suite (57 tests, fully offline with a deterministic HIBP stand-in):
 
 ```powershell
 cd backend
-python -m pytest tests -q        # 55 passed
+python -m pytest tests -q        # 57 passed
 ```
 
 Coverage: Argon2id/AES-256-GCM/recovery-key/TOTP crypto vectors, generator policies and strength
 analyzer, HIBP k-anonymity parsing/fallback/impact assessment, health/reuse/breach/staleness scoring,
 auto-rotation, sharing expiry/view-limit/revocation, emergency request → approval → bundle release,
-login-anomaly rules, phishing URL heuristics, vault CRUD, change-password/recovery re-encryption, and
-client-carried encrypted sync backup/restore (including the `account_not_synced` 409 self-heal path).
+login-anomaly rules, phishing URL heuristics, vault CRUD with custom fields/password history/favourite
+endpoint, change-password/recovery re-encryption, and client-carried encrypted sync backup/restore
+(including the `account_not_synced` 409 self-heal path).
 
 Frontend verification:
 
@@ -186,6 +195,8 @@ new deploy, different region) without logging you out.
 ## ⚠️ Notes & limitations
 
 - Auth is stateless by design (no server session store): the token is a signed JWT and the master key stays client-side, presented per request as `X-SV-Key` only while unlocked. A production hardening pass would add device pairing, WebAuthn and rate limiting.
+- **Auto-logout is client-enforced:** the 105-second inactivity timeout locks the vault, clears the master key and signs out in every open tab; a production server should also enforce short-lived tokens/revocation because a copied JWT remains valid until expiry.
+- **Command palette / shortcuts:** `Ctrl/⌘ + K` opens navigation and actions, `g` then `d v g b s h e t a` jumps between pages, `/` focuses vault search, `?` shows shortcut help and `Esc` closes dialogs. The sidebar becomes a slide-in drawer on screens up to 900 px.
 - **KDF trust note:** in the current architecture the master password is sent over TLS to the API for Argon2id derivation at register/login/unlock, and the derived master key travels per request in `X-SV-Key`. The server never stores the password, master key or plaintext, but it processes them in memory while serving a request. True client-side zero-knowledge (WebCrypto/WASM KDF + client-side encryption) is future work.
 - **AI is heuristic:** password pattern analysis, breach-impact assessment, login-anomaly detection and phishing detection are deterministic rule/heuristic engines (zxcvbn-style scoring, security rules, URL heuristics). No LLM or trained ML model is bundled.
 - **Enterprise SSO (AD/LDAP/SAML/OIDC) is not implemented** — accounts are self-contained email + master password accounts.

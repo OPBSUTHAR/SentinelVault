@@ -13,12 +13,12 @@ const FEATURES = [
   {
     icon: KeyRound,
     title: 'Encrypted vault',
-    desc: 'Store logins, cards, notes and identities with search, categories, favourites, reveal/copy and per-item strength feedback. Every item is AES-256-GCM encrypted with its record id bound as AAD.',
+    desc: 'Store logins, cards, notes and identities with search, category/favourite filters, sorting, favourites, reveal/copy, custom fields, password history, multi-select bulk rotation/deletion, TOTP and per-item strength feedback. Every item is AES-256-GCM encrypted with its record id bound as AAD.',
   },
   {
     icon: Wand2,
-    title: 'Password generator + voice feedback',
-    desc: 'CSPRNG passwords and passphrases with basic, strong, paranoid, PIN and custom policies, live strength scoring, and spoken policy/strength feedback through the Web Speech API with a remembered mute toggle.',
+    title: 'Password generator + naming + voice feedback',
+    desc: 'CSPRNG passwords and passphrases with basic, strong, paranoid, PIN and custom policies, live strength scoring, spoken policy/strength feedback (with a remembered mute toggle), and an optional name box (e.g. “Snapchat”) — every click on Generate & save stores the new password encrypted in your vault under that name.',
   },
   {
     icon: Radar,
@@ -66,9 +66,14 @@ const FEATURES = [
     desc: 'Because Vercel functions have ephemeral storage, the browser keeps a client-carried encrypted backup of ciphertexts and transparently re-seeds any fresh serverless instance (including 409 self-heal and retry).',
   },
   {
+    icon: Lock,
+    title: 'Mandatory 105-second auto-logout',
+    desc: 'If you leave the app unattended, after 1 minute 45 seconds of inactivity the vault locks, the master key is wiped from memory and you are signed out everywhere in that browser. A live top-bar countdown and cross-tab sync make the policy visible and tamper-resistant.',
+  },
+  {
     icon: FileCheck2,
     title: 'Tests, verification & docs',
-    desc: '55 offline pytest tests cover crypto, generator, strength, breach, health, security services, sharing, emergency access, API flows and sync. TypeScript type-check, production Vite build, Developer Notes and a Verification Report.',
+    desc: 'Offline pytest tests cover crypto, generator, strength, breach, health, security services, sharing, emergency access, vault history/favourites, API flows and sync. TypeScript type-check, production Vite build, Developer Notes and a Verification Report.',
   },
 ]
 
@@ -158,6 +163,37 @@ export default function AboutPage() {
         </div>
       </Card>
 
+      {/* Naming clarification: WebEnoid brief title vs unique product name */}
+      <Card
+        title="Why is it called SentinelVault? (WebEnoid brief: “AI Password”)"
+        sub="Same project, same repository, same live deployment — only the product name was made unique"
+        action={<Badge tone="warn">Naming clarification</Badge>}
+      >
+        <div className="naming-note">
+          <p style={{ margin: '0 0 10px', color: 'var(--muted)', lineHeight: 1.7 }}>
+            <b>WebEnoid assigned this internship project as an “AI Password” (AI-powered password manager).</b>{' '}
+            I chose to brand and ship my implementation under the unique product name <b>SentinelVault</b>. It is the
+            exact same project described in my WebEnoid internship submission — the repository is{' '}
+            <a href={REPO_URL} target="_blank" rel="noreferrer">github.com/OPBSUTHAR/SentinelVault</a> and the submitted live demo is{' '}
+            <a href={LIVE_URL} target="_blank" rel="noreferrer">sentinelvault-pearl.vercel.app</a>. If a reviewer sees
+            “AI Password” on the assignment brief and “SentinelVault” on the live site or GitHub, they are the same deliverable.
+          </p>
+          <div className="brief-map">
+            <div className="brief-row"><span className="brief-need">AI password / password generator</span><span className="brief-arrow">→</span><span>CSPRNG generator with policy presets, live strength analysis, voice feedback and named saves into the vault</span></div>
+            <div className="brief-row"><span className="brief-need">Secure password vault</span><span className="brief-arrow">→</span><span>SentinelVault encrypted vault: logins, cards, notes, identities, custom fields, password history, favourites and TOTP 2FA</span></div>
+            <div className="brief-row"><span className="brief-need">Breach detection &amp; security monitoring</span><span className="brief-arrow">→</span><span>Have I Been Pwned k-anonymity checks, health scoring, auto-rotation, login anomaly alerts and phishing URL analysis</span></div>
+            <div className="brief-row"><span className="brief-need">Auto-fill &amp; accessibility</span><span className="brief-arrow">→</span><span>Manifest V3 Chrome/Edge extension, command palette (Ctrl/⌘+K), keyboard shortcuts and live auto-refreshing pages</span></div>
+            <div className="brief-row"><span className="brief-need">Sharing, recovery &amp; safety</span><span className="brief-arrow">→</span><span>Expiring share links, emergency access, recovery keys, encrypted sync for serverless hosting and mandatory 1m 45s auto-logout</span></div>
+          </div>
+          <div className="alert-item" style={{ marginTop: 12, borderLeftColor: 'var(--info)' }}>
+            <div className="msg">
+              In short: <b>SentinelVault is my unique name for the WebEnoid “AI Password” project.</b> Nothing was
+              swapped or replaced — the feature set maps directly to the brief and extends it with additional hardening and polish.
+            </div>
+          </div>
+        </div>
+      </Card>
+
       {/* Architecture + security */}
       <div className="grid cols-2">
         <Card title="Architecture & tech stack" sub="How the pieces fit together">
@@ -184,6 +220,8 @@ export default function AboutPage() {
             <li><b>Auto-fill is web-only:</b> the MV3 extension fills Chrome/Edge login forms; native desktop and mobile apps are not auto-filled.</li>
             <li><b>Enterprise SSO:</b> AD/LDAP/SAML/OIDC and organisation tenancy are not implemented — accounts are self-contained email + master-password accounts.</li>
             <li><b>Serverless demo caveat:</b> Vercel functions use ephemeral <code className="mono">/tmp</code> SQLite; the browser’s encrypted backup sync re-seeds fresh instances. Live account-breach lookups need a paid HIBP API key (the password range API is free).</li>
+            <li><b>Inactivity protection:</b> after 1 minute 45 seconds without interaction the app locks the vault, clears the master key and signs out. Activity is tracked across tabs via a shared deadline; closing the tab and returning later does not bypass the timeout.</li>
+            <li><b>Generator saves:</b> explicit Generate &amp; save clicks store the generated password as an encrypted login item tagged <code className="mono">generated</code> with the name you enter; option previews are not silently saved.</li>
           </ul>
         </Card>
       </div>
@@ -256,14 +294,14 @@ export default function AboutPage() {
 
       {/* What the AI/generator pieces do — extra clarity */}
       <div className="grid cols-2">
-        <Card title="Product features at a glance">
+        <Card title="Product features & real-time UX at a glance">
           <ul className="about-list">
-            <li><b>Password generation:</b> CSPRNG secrets with policy presets, live scoring and spoken strength/policy feedback.</li>
-            <li><b>Breach detection:</b> “This password was found in a data breach — change it now” via HIBP k-anonymity, plus email-breach catalog/API lookup and impact assessment.</li>
-            <li><b>Health & rotation:</b> reuse map, weak/breached/stale counts, top actions and bulk auto-rotation returning fresh 16-character secrets once.</li>
-            <li><b>Sharing & 2FA:</b> token-derived AES-GCM share links with expiry/view limits/revocation, plus TOTP secrets, QR codes and live codes.</li>
-            <li><b>Emergency & recovery:</b> contact-requested emergency bundles approved while unlocked, and recovery-key unlock that re-encrypts the whole vault.</li>
-            <li><b>Extension & sync:</b> on-demand web form auto-fill and client-carried encrypted backup/restore for stateless hosting.</li>
+            <li><b>Password generation:</b> CSPRNG secrets with policy presets, live scoring, spoken strength/policy feedback and an optional service name box — each Generate &amp; save stores the password in your encrypted vault and shows a saved confirmation + recent list.</li>
+            <li><b>Vault upgrades:</b> live stats strip, favourites-only filter, sort modes, search focus with <code className="mono">/</code>, quick copy username/password, custom fields, previous-password history, multi-select bulk rotate/delete and 20-second silent refresh.</li>
+            <li><b>Real-time monitoring:</b> dashboard, security alerts/activity, sharing countdowns and vault sync refresh silently on a timer and whenever the tab regains focus, with visible freshness indicators and API latency chip.</li>
+            <li><b>Always-on protection:</b> mandatory 1 minute 45 second inactivity auto-logout with live countdown, master-key wipe and cross-tab lock; breach detection via HIBP k-anonymity, health scoring, auto-rotation, anomaly alerts and phishing URL analysis.</li>
+            <li><b>Sharing, 2FA &amp; access:</b> token-derived expiring share links, TOTP secrets/QR/live codes, emergency access bundles and recovery-key unlock that re-encrypts the whole vault.</li>
+            <li><b>Keyboard &amp; micro-interactions:</b> <code className="mono">Ctrl/⌘+K</code> command palette, <code className="mono">g</code> then <code className="mono">d v g b s h e t a</code> navigation, <code className="mono">?</code> shortcut help, <code className="mono">/</code> vault search, <code className="mono">Esc</code> to close, plus cursor spotlight and responsive mobile navigation drawer.</li>
           </ul>
         </Card>
         <Card title="Quick links">

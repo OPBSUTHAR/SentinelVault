@@ -69,7 +69,7 @@ A further objective of the final review pass was to **honestly verify** every cl
 | **External APIs** | HIBP Pwned Passwords range API (free, k-anonymity); HIBP breached-account API (optional paid key) via `httpx` | Breach detection and account impact assessment |
 | **2FA** | In-house RFC 6238 TOTP (HMAC-SHA1, 30 s, 6 digits), `qrcode` + Pillow | Generate secrets, `otpauth://` URIs, QR PNGs and live codes |
 | **Browser extension** | Manifest V3, vanilla JS, `chrome.storage.local` / `chrome.storage.session`, content script | Credential auto-fill and copy on web login pages |
-| **Testing & QA** | pytest 8.3 (55 tests), `tsc --noEmit`, `vite build` | Offline deterministic backend tests, TypeScript check, production build |
+| **Testing & QA** | pytest 8.3 (57 tests), `tsc --noEmit`, `vite build` | Offline deterministic backend tests, TypeScript check, production build |
 | **Deployment** | Vercel serverless Python function (`index.py`) + static SPA | Single-origin deployment; FastAPI serves the built React app |
 
 ---
@@ -178,7 +178,8 @@ Stored server-side: random salt, verifier, wrapped master key, ciphertexts. Not 
 9. **Login anomaly detection** — Per-user behavioral rules: device fingerprint, /16 network, sign-in hour, brute-force bursts and success-after-failures, with a persisted alert feed and read states.
 10. **Phishing URL analyzer** — Explainable heuristic scoring with per-finding severities and verdict thresholds; no external API required.
 11. **Generator voice feedback** — Added Web Speech API feedback to the generator: speaks the password’s policy category and strength rating/score, with a remembered mute toggle, request sequencing so only the latest generation speaks, cancellation of overlapping speech and cleanup when leaving the page.
-12. **Testing and fixes during review** — Added a 55-test offline pytest suite, ran TypeScript type-checking and production build, fixed the emergency request form API mismatch and related issues (see [VERIFICATION_REPORT.md](./VERIFICATION_REPORT.md)).
+12. **Testing and fixes during review** — Added an offline pytest suite (55 tests at first review, now 57 including vault custom fields, password history and favourite toggle), ran TypeScript type-checking and production build, fixed the emergency request form API mismatch and related issues (see [VERIFICATION_REPORT.md](./VERIFICATION_REPORT.md)).
+13. **Final UX and security hardening** — Added a mandatory 105-second inactivity auto-logout (shared deadline across tabs, locks vault, clears keys and returns to login with a notice), generator saves named passwords to the vault and keeps a recent-generated list, vault stats/filters/sorting/favourites/bulk actions/custom fields/password history, live refresh polling on dashboard/security/sharing/vault, command palette (`Ctrl/⌘+K`), `g` page shortcuts, shortcut help (`?`), live API latency chip, mobile drawer, pointer spotlight and a 404 page. Added an About page section explaining that the WebEnoid brief “AI Password” is delivered as **SentinelVault**.
 
 ---
 
@@ -186,12 +187,12 @@ Stored server-side: random salt, verifier, wrapped master key, ciphertexts. Not 
 
 ### Automated backend test suite
 
-Added under `backend/tests/` (55 tests, fully offline; HIBP calls replaced by a deterministic fake and SQLite runs in a temporary file):
+Added under `backend/tests/` (57 tests, fully offline; HIBP calls replaced by a deterministic fake and SQLite runs in a temporary file):
 
 ```powershell
 cd backend
 python -m pytest tests -q
-# 55 passed in 4.67s
+# 57 passed in 5.12s
 ```
 
 | Test file | Tests | What it verifies |
@@ -201,7 +202,7 @@ python -m pytest tests -q
 | `test_breach_health.py` | 8 | k-anonymity prefix-only request & padding header, offline degradation, email lookup with/without API key, impact assessment, encrypted vault storage & password hiding, update semantics, auto-rotation, health scoring (reuse, weak, breach, stale, change-now) |
 | `test_security_services.py` | 9 | Login baseline, new device/network alerts, brute-force and success-after-failures, unusual-hour detection, phishing malicious/safe/IP/punycode/shortener/redirect/download/invalid inputs, score cap |
 | `test_sharing_emergency.py` | 5 | View limits, wrong-token failure, revocation, expiry, password omission; emergency pending/approval/denial, locked-vault refusal, bundle release, ownership checks |
-| `test_api_flow.py` | 12 | Registration validation, login/unlock/lock, vault CRUD, tools (generate/strength/phishing/TOTP/QR), the full 3-account breach → Auto-rotate user flow, demo seed + bulk rotation, shares endpoints, emergency endpoints, security alerts/summary, change-password & recovery re-encryption, encrypted sync backup/restore, newer-wins merge and foreign-account protection |
+| `test_api_flow.py` | 14 | Registration validation, login/unlock/lock, vault CRUD, tools (generate/strength/phishing/TOTP/QR), the full 3-account breach → Auto-rotate user flow, demo seed + bulk rotation, shares endpoints, emergency endpoints, security alerts/summary, change-password & recovery re-encryption, encrypted sync backup/restore, newer-wins merge, foreign-account protection, custom fields + password history (list stripping, blank update preservation, 10-item cap) and favourite toggle |
 
 ### Frontend verification
 
@@ -292,7 +293,7 @@ Open **http://localhost:5176** (Vite proxies `/api` to `http://127.0.0.1:8000`).
 
 ```powershell
 cd backend
-.venv\Scripts\python.exe -m pytest tests -q      # 55 passed
+.venv\Scripts\python.exe -m pytest tests -q      # 57 passed
 
 cd ..\frontend
 npx tsc --noEmit
@@ -328,7 +329,8 @@ https://sentinelvault-pearl.vercel.app
   - **Enterprise AD/LDAP integration is not implemented.** Accounts are self-contained email + master password accounts. Adding OIDC/SAML/LDAP, SCIM provisioning and organization policy controls is the main enterprise roadmap item.
   - **“AI” features are deterministic heuristics**, not trained ML/LLM models. They are fully functional, explainable and tested.
   - **Zero-knowledge nuance:** KDF and encryption run server-side in the current build; the server never stores the master password, master key or plaintext, but processes them in memory during a request. Moving Argon2id and AES-GCM into the browser (WebCrypto/WASM) for true end-to-end zero-knowledge is future work.
-- **Changes made during this verification pass:** generator voice feedback, emergency request API fix, emergency approval bundle preview, removal of a duplicate import, empty-password strength feedback fix, TypeScript env typing, corrected login security copy, README accuracy updates, this document and the verification report, and the 55-test pytest suite.
+- **Changes made during this verification pass:** generator voice feedback, emergency request API fix, emergency approval bundle preview, removal of a duplicate import, empty-password strength feedback fix, TypeScript env typing, corrected login security copy, README accuracy updates, this document and the verification report, and the offline pytest suite (now 57 tests).
+- **Post-review upgrade:** mandatory 105-second auto-logout, named generator vault saves, vault statistics/filters/favourites/bulk rotation/custom fields/password history, live refresh, command palette/keyboard shortcuts, micro-interactions, 404 page, and an About naming clarification for the WebEnoid “AI Password” brief delivered as SentinelVault. See README and the in-app About page.
 - **Deployment note:** the live demo was verified with a ping/health check. The changes committed in this review appear on the live URL after Vercel deploys the latest `main` commit.
 
 ---

@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 import { Copy, Check, X, ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react'
 
-export function Card({ title, sub, children, style, action }: { title?: string; sub?: string; children: ReactNode; style?: any; action?: ReactNode }) {
+export function Card({ title, sub, children, style, action, className }: { title?: string; sub?: string; children: ReactNode; style?: any; action?: ReactNode; className?: string }) {
   return (
-    <div className="card" style={style}>
+    <div className={`card${className ? ` ${className}` : ''}`} style={style}>
       {(title || action) && (
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>{title && <h3>{title}</h3>}{sub && <div className="card-sub">{sub}</div>}</div>

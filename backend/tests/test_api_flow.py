@@ -623,3 +623,121 @@ def test_sync_restore_keeps_newer_items_and_blocks_foreign_accounts(client, regi
     )
     assert conflict.status_code == 409
     assert "already exists" in conflict.json()["detail"].lower()
+
+
+def test_vault_custom_fields_and_password_history(client, auth, add_item):
+    custom_fields = [
+        {"label": "Recovery email", "value": "backup@example.com"},
+        {"label": "Branch", "value": "Jaipur"},
+    ]
+    created = add_item(
+        auth,
+        title="Snapchat",
+        username="omprakash",
+        password="OldPassword!2026",
+        custom_fields=custom_fields,
+    )
+    assert created["custom_fields"] == custom_fields
+    assert created["password_history"] == []
+
+    listed = client.get("/api/vault/items", headers=auth["headers"]).json()["items"]
+    row = next(item for item in listed if item["id"] == created["id"])
+    # Secrets and custom values stay out of the list payload — counts only.
+    assert row["custom_fields"] is None and row["custom_fields_count"] == 2
+    assert row["password"] is None and row["has_password"] is True
+    assert row["password_history"] is None and row["password_history_count"] == 0
+
+    detail = client.get(f"/api/vault/items/{created['id']}", headers=auth["headers"]).json()["item"]
+    assert detail["custom_fields"] == custom_fields
+    assert detail["password"] == "OldPassword!2026"
+
+    # Changing the password records the previous secret and score; client cannot inject history.
+    changed = client.put(
+        f"/api/vault/items/{created['id']}",
+        json=_payload(
+            title="Snapchat",
+            username="omprakash",
+            password=ANOTHER_STRONG_PASSWORD,
+            custom_fields=custom_fields,
+            password_history=[{"password": "forged", "score": 99}],
+        ),
+        headers=auth["headers"],
+    )
+    assert changed.status_code == 200, changed.text
+    updated = changed.json()["item"]
+    assert updated["password"] == ANOTHER_STRONG_PASSWORD
+    assert updated["custom_fields"] == custom_fields
+    assert len(updated["password_history"]) == 1
+    assert updated["password_history"][0]["password"] == "OldPassword!2026"
+    assert isinstance(updated["password_history"][0]["score"], int)
+    assert updated["password_history"][0]["changed_at"]
+
+    listed = client.get("/api/vault/items", headers=auth["headers"]).json()["items"]
+    row = next(item for item in listed if item["id"] == created["id"])
+    assert row["password_history_count"] == 1
+    assert row["password_history"] is None
+
+    # Saving with a blank password keeps the current password and history intact.
+    blank = client.put(
+        f"/api/vault/items/{created['id']}",
+        json=_payload(
+            title="Snapchat",
+            username="omprakash",
+            password="",
+            custom_fields=custom_fields,
+        ),
+        headers=auth["headers"],
+    )
+    assert blank.status_code == 200
+    blank_item = blank.json()["item"]
+    assert blank_item["password"] == ANOTHER_STRONG_PASSWORD
+    assert len(blank_item["password_history"]) == 1
+
+    # History is capped to the 10 most recent previous passwords.
+    for index in range(12):
+        client.put(
+            f"/api/vault/items/{created['id']}",
+            json=_payload(
+                title="Snapchat",
+                username="omprakash",
+                password=f"History-Rotation-{index:02d}!Aa",
+                custom_fields=custom_fields,
+            ),
+            headers=auth["headers"],
+        )
+    capped = client.get(f"/api/vault/items/{created['id']}", headers=auth["headers"]).json()["item"]
+    assert len(capped["password_history"]) == 10
+    assert capped["password_history"][-1]["password"] == "History-Rotation-10!Aa"
+
+
+def test_vault_favorite_toggle_endpoint(client, auth, add_item):
+    item = add_item(auth, favorite=False)
+    assert item["favorite"] is False
+
+    marked = client.post(
+        f"/api/vault/items/{item['id']}/favorite",
+        json={"favorite": True},
+        headers=auth["headers"],
+    )
+    assert marked.status_code == 200
+    assert marked.json() == {"ok": True, "favorite": True}
+    assert client.get(f"/api/vault/items/{item['id']}", headers=auth["headers"]).json()["item"]["favorite"] is True
+
+    unmarked = client.post(
+        f"/api/vault/items/{item['id']}/favorite",
+        json={"favorite": False},
+        headers=auth["headers"],
+    )
+    assert unmarked.status_code == 200
+    listed = client.get("/api/vault/items", headers=auth["headers"]).json()["items"]
+    assert next(row for row in listed if row["id"] == item["id"])["favorite"] is False
+
+    missing = client.post("/api/vault/items/item_missing/favorite", json={"favorite": True}, headers=auth["headers"])
+    assert missing.status_code == 404
+    # The favorite action still requires an unlocked vault master key.
+    locked = client.post(
+        f"/api/vault/items/{item['id']}/favorite",
+        json={"favorite": True},
+        headers={"Authorization": auth["headers"]["Authorization"]},
+    )
+    assert locked.status_code == 401

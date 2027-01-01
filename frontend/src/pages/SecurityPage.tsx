@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bell, BellOff, Fish, ShieldCheck } from 'lucide-react'
 import { SecurityApi, ToolsApi, errText } from '../api'
+import { useLiveRefresh } from '../hooks/useLiveRefresh'
 import { Badge, Card, Empty, Spinner, severityTone, timeAgo, useToast } from '../components/ui'
 
 export default function SecurityPage() {
@@ -9,24 +10,36 @@ export default function SecurityPage() {
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [events, setEvents] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshedAt, setRefreshedAt] = useState(Date.now())
 
   const [url, setUrl] = useState('')
   const [phish, setPhish] = useState<any>(null)
   const [phishBusy, setPhishBusy] = useState(false)
   const toast = useToast()
 
-  const load = () => {
-    setLoading(true)
+  const load = (silent = false) => {
+    if (!silent) setLoading(true)
     Promise.all([SecurityApi.alerts(100, unreadOnly), SecurityApi.events(60)])
       .then(([a, e]) => {
         setAlerts(a.alerts || [])
         setUnread(a.unread || 0)
         setEvents(e.events || [])
+        setRefreshedAt(Date.now())
       })
-      .catch((err) => toast(errText(err), 'error'))
-      .finally(() => setLoading(false))
+      .catch((err) => {
+        if (!silent) toast(errText(err), 'error')
+      })
+      .finally(() => {
+        if (!silent) setLoading(false)
+      })
   }
-  useEffect(load, [unreadOnly])
+  useEffect(() => {
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unreadOnly])
+
+  // Live security feed: silent refresh every 15s and when the tab regains focus.
+  useLiveRefresh(() => load(true), 15000)
 
   const markRead = async (id: string) => {
     try {
@@ -58,9 +71,14 @@ export default function SecurityPage() {
         title={`Security alerts ${unread ? `(${unread} unread)` : ''}`}
         sub="Login behavior anomalies detected for your account (new devices, new networks, brute-force attempts, odd hours)"
         action={
-          <button className="btn ghost sm" onClick={() => setUnreadOnly(!unreadOnly)}>
-            {unreadOnly ? <BellOff size={13} /> : <Bell size={13} />} {unreadOnly ? 'Show all' : 'Unread only'}
-          </button>
+          <div className="row wrap" style={{ gap: 8 }}>
+            <span className="live-inline" title="Security alerts and activity refresh automatically every 15 seconds">
+              <span className="live-dot" /> live · {timeAgo(new Date(refreshedAt).toISOString())}
+            </span>
+            <button className="btn ghost sm" onClick={() => setUnreadOnly(!unreadOnly)}>
+              {unreadOnly ? <BellOff size={13} /> : <Bell size={13} />} {unreadOnly ? 'Show all' : 'Unread only'}
+            </button>
+          </div>
         }
       >
         {loading ? (

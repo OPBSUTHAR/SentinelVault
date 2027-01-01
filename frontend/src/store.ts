@@ -43,6 +43,8 @@ export const useAuth = create<AuthState>((set) => ({
     localStorage.removeItem('sv_token')
     localStorage.removeItem('sv_user')
     localStorage.removeItem('sv_unlocked')
+    localStorage.removeItem('sv_autologout_at')
+    sessionStorage.removeItem('sv_mk')
     set({ token: null, user: null, unlocked: false })
   },
 }))
